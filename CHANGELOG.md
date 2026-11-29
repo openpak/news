@@ -3,6 +3,9 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.3.2 — 2026-11-29
+- Raised the article `lifetime_days` cap from `1..30` to `1..3650` (openpak/prds#178) so evergreen OpenPak channel articles do not silently expire after 30 days on consoles and Harbor.
+
 ## v0.3.1 — 2026-11-04
 - newscdn keeps its state document (served build, revision, history, push results) in Postgres (table `news_state`, small pool) when `NEWS_STATE_DATABASE_URL` is set; a legacy `<data>/state.json` is imported once if the database has none, and kept. builds/ and channels/ stay files (operator content). Tests need `NEWS_TEST_DATABASE_URL` and skip without it (openpak/prds#85).
 

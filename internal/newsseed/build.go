@@ -259,8 +259,8 @@ func (a *articleSource) validate() error {
 		return fmt.Errorf("footer must be <= 80 chars")
 	case !reLocale.MatchString(a.Language):
 		return fmt.Errorf("language must look like en-GB")
-	case a.LifetimeDays < 1 || a.LifetimeDays > 30:
-		return fmt.Errorf("lifetime_days must be 1..30")
+	case a.LifetimeDays < 1 || a.LifetimeDays > 3650:
+		return fmt.Errorf("lifetime_days must be 1..3650")
 	}
 	hasSelf := false
 	for _, l := range a.SupportedLanguages {
