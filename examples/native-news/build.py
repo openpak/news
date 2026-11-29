@@ -40,8 +40,8 @@ def main():
         parser.error("--published must include a timezone")
     if not isinstance(article["news_id"], int) or isinstance(article["news_id"], bool) or article["news_id"] <= 0:
         parser.error("news_id must be a positive integer")
-    if not isinstance(article["lifetime_days"], int) or not 1 <= article["lifetime_days"] <= 30:
-        parser.error("lifetime_days must be 1..30")
+    if not isinstance(article["lifetime_days"], int) or not 1 <= article["lifetime_days"] <= 3650:
+        parser.error("lifetime_days must be 1..3650")
     published = int(when.timestamp())
     expires = published + article["lifetime_days"] * 86400
     icon, card, hero = graphic(70, 70), graphic(358, 201), graphic(800, 364)

@@ -292,7 +292,7 @@ func TestImportAndCRUDValidation(t *testing.T) {
 	for _, body := range []string{
 		`{` + strings.Replace(base, `"B"`, `"line\nbreak"`, 1) + `}`,
 		`{` + strings.Replace(base, `"en-GB"]`, `"en-US"]`, 1) + `}`,
-		`{` + strings.Replace(base, `7`, `31`, 1) + `}`,
+		`{` + strings.Replace(base, `7`, `3651`, 1) + `}`,
 		`{` + base + `, "priority": 50}`,
 		`{` + base + `, "pickup_days": 8}`,
 		`{` + base + `, "essential_pickup": {"pickup_days": 0}}`,
@@ -316,10 +316,11 @@ func TestImportAndCRUDValidation(t *testing.T) {
 	if a.NewsID != 2609230001 || a.Priority != 1500 || a.EssentialPickup.PriorityAfter != 1500 || a.PublishedAt != nil || a.EverPublished {
 		t.Fatalf("created article: %+v", a)
 	}
-	e.must(200, "PATCH", "/admin/v1/channels/openpak_new/articles/2609230001", `{"title": "Retitled", "more": null}`, &a)
-	if a.Title != "Retitled" || a.More != nil {
+	e.must(200, "PATCH", "/admin/v1/channels/openpak_new/articles/2609230001", `{"title": "Retitled", "more": null, "lifetime_days": 365}`, &a)
+	if a.Title != "Retitled" || a.More != nil || a.LifetimeDays != 365 {
 		t.Fatalf("patched article: %+v", a)
 	}
+	e.must(200, "PATCH", "/admin/v1/channels/openpak_new/articles/2609230001", `{"lifetime_days": 7}`, &a)
 	if got := e.do("PATCH", "/admin/v1/channels/openpak_new/articles/2609230001", `{"news_id": 1}`, nil); got != 400 {
 		t.Errorf("news_id change: %d", got)
 	}

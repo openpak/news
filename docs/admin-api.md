@@ -150,7 +150,7 @@ retired channel can be edited (name, icon…) only after it is restored.
 | `footer` | Optional, at most 80 bytes. Empty = `"Published by OpenPak."` |
 | `language` | Required, `ll-CC` (for example `en-GB`) |
 | `supported_languages` | Required, `ll-CC` each, must include `language` |
-| `lifetime_days` | Required, 1..30. `expire_at = published_at + lifetime_days` |
+| `lifetime_days` | Required, 1..3650. `expire_at = published_at + lifetime_days` |
 | `published_at` | Optional RFC 3339 UTC (`Z`). `null` = stamped with the publish time the first time this article is published, then kept. Setting it moves `expire_at` and pickup windows; it is **not** a content change (see Overwrite) |
 | `expire_at` | Read-only, derived. `null` until `published_at` is known |
 | `pickup_days` | Optional, 0..`lifetime_days`. How long the unread card stays in the main News list (`pickup_limit = published_at + pickup_days`). `null` = until expiry |

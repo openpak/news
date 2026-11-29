@@ -59,7 +59,7 @@ and stable ids are what make scoped update-in-place possible.
 Article file fields: `title` (≤ 100 chars), `body` (**one paragraph**,
 ≤ 1200 chars — newline rendering is unverified in the native reader),
 `footer` (≤ 80), `language` + `supported_languages` (`en-GB` style, the
-article language must be listed), `lifetime_days` (1..30), `art`
+article language must be listed), `lifetime_days` (1..3650), `art`
 (`motif`) and an optional `more` link button: `{"type": "game",
 "application_ids": ["<tid16>"]}`, `{"type": "shop", "query": "…"}` or
 `{"type": "browser", "url": "https://…"}` (see the
