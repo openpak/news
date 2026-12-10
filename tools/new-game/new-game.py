@@ -7,7 +7,7 @@
       [--screenshot shot.jpg]
 
 base-id: unique news_id; base+2 = welcome post, base+3 = Games post.
-The tile icon comes from local-icon://<title-id>/icon (override with --icon FILE).
+Pass --icon FILE to generate the 512x512 channel tile icon.
 Edit WELCOME / AVAILABLE below to change the wording for every game.
 """
 import argparse, json, os, shutil, subprocess, sys
@@ -45,12 +45,11 @@ def main():
             "icon": {"motif": "mark-pad"}, "application_ids": [a.title_id.lower()]})
         dump(lp, lineup)
     icon = os.path.join(ch, "icons", topic + ".jpg"); os.makedirs(os.path.dirname(icon), exist_ok=True)
-    src = a.icon or f"http://local-icon://{a.title_id.upper()}/icon"
-    tmp = icon + ".src"
-    if a.icon: shutil.copy(a.icon, tmp)
-    else: subprocess.run(["curl", "-fsSL", "-m", "60", "-o", tmp, src], check=True)
-    subprocess.run(["magick", tmp, "-resize", "512x512^", "-gravity", "center", "-extent", "512x512",
-                    "-quality", "90", icon], check=True); os.remove(tmp)
+    if a.icon:
+        tmp = icon + ".src"
+        shutil.copy(a.icon, tmp)
+        subprocess.run(["magick", tmp, "-resize", "512x512^", "-gravity", "center", "-extent", "512x512",
+                        "-quality", "90", icon], check=True); os.remove(tmp)
     w, g = a.base_id + 2, a.base_id + 3
     dump(f"{ch}/{topic}/{w}.json", article(w, f"Welcome to {a.name} on OpenPak", WELCOME.format(name=a.name), FOOTER))
     dump(f"{ch}/openpak_games/{g}.json", article(g, f"{a.name} is now available on OpenPak", AVAILABLE.format(name=a.name), FOOTER))
