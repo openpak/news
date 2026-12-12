@@ -1,6 +1,6 @@
 # Multi-stage, cross-compiled: the build stage runs on the runner's native arch and Go
 # emits the target arch, so linux/arm64 builds need no QEMU.
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -10,16 +10,23 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
  && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/bcatserve ./cmd/bcatserve \
  && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/newscdn ./cmd/newscdn
 
-FROM alpine:3.20
-RUN apk add --no-cache ca-certificates tzdata libjpeg-turbo-utils \
- && adduser -D -u 65532 -h /app app
+RUN mkdir -p /out/data
+
+# Keep the APK inventory and only the libraries required at runtime.
+FROM alpine:3.24 AS runtime
+RUN apk --root /runtime --initdb --no-cache --keys-dir /etc/apk/keys \
+    --repositories-file /etc/apk/repositories add --no-scripts alpine-release ca-certificates-bundle tzdata libjpeg-turbo-utils \
+ && mkdir -p /runtime/tmp && chmod 1777 /runtime/tmp
+
+FROM scratch
+COPY --from=runtime /runtime/ /
 WORKDIR /app
 COPY --from=build /out/app /app/app
 COPY --from=build /out/bcatserve /bcatserve
 COPY --from=build /out/newscdn /newscdn
 COPY internal/newsadmin/openpak-bcat-public.pem /bcat-public.pem
 
-RUN mkdir -p /app/data && chown -R 65532:65532 /app
+COPY --from=build --chown=65532:65532 /out/data /app/data/
 # Runs unprivileged: rootless podman maps this uid into the host's subuid range, and every
 # listener is >=20000 so no capability is needed to bind.
 USER 65532:65532
