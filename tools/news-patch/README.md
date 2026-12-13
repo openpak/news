@@ -1,5 +1,8 @@
 # Experimental OpenPak BCAT verification-key patch
 
+> **Distribution.** [Switch Patcher](https://github.com/openpak/switch-patcher) owns the console files.
+> This service does not ship IPS files or require them at runtime.
+
 For the owner's HOS 22.5.0 BCAT module (`010000000000000c`) only:
 
 `6D9772A733E2370B3F401EFEB7CA8F664309BD66000000000000000000000000`

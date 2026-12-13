@@ -10,3 +10,6 @@ NEXT-SESSION.md
 /datasets/
 /secrets/
 /channels-import/
+
+# Keep generated console patches out of the service.
+*.ips

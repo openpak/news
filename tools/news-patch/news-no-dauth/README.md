@@ -1,5 +1,8 @@
 # News memory-download edge-token omission experiment
 
+> **Distribution.** [Switch Patcher](https://github.com/openpak/switch-patcher) owns the console files.
+> This service does not ship IPS files or require them at runtime.
+
 This separate 21-byte IPS is for BCAT build
 `6D9772A733E2370B3F401EFEB7CA8F664309BD66000000000000000000000000`
 from the owner's HOS 22.5.0 firmware. It replaces eight instruction bytes at
