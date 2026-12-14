@@ -16,6 +16,7 @@ import (
 	"github.com/openpak/news/internal/bcatcontainer"
 	"github.com/openpak/news/internal/datasetfiles"
 	"github.com/openpak/news/internal/httplog"
+	"github.com/openpak/news/internal/svraid"
 	"github.com/openpak/news/render/nativebcat"
 	"github.com/openpak/news/render/switchbcat"
 )
@@ -76,6 +77,8 @@ func main() {
 	}
 	registerInternal(mux, source)
 	registerS2Fest(mux, *root, source.Reload)
+	registerT99Cup(mux, *root, source.Reload)
+	registerSVRaid(mux, *root, svraid.PacksDirFromEnv(), source.Reload)
 	mux.Handle("/", switchbcat.NewService(source, "", nil).Mux())
 	slog.Info("datasets validated", "current_titles", titles)
 	if *check {

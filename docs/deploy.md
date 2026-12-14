@@ -37,6 +37,14 @@ Keys are read from their files at publish time and never logged or returned.
 The website needs `NEWS_ADMIN_URL=http://openpak-news-experiment:20043` and
 the same `NEWS_ADMIN_KEY`, and must be on the `openpak` network.
 
+| Variable | Meaning |
+| --- | --- |
+| `BCAT_S2_FEST_ADMIN_KEY` | Required `X-Internal-Key` for `/internal/v1/s2/festival/*` on `bcatserve`; also used as fallback for `/internal/v1/t99/cup/*` and `/internal/v1/sv/raid/*` (`404` when unset) |
+| `BCAT_EVENTS_ADMIN_KEY` | Dedicated `X-Internal-Key` for `bcatserve` Tetris 99 Maximus Cup & Pokémon SV Tera Raid endpoints (falls back to `BCAT_S2_FEST_ADMIN_KEY`) |
+| `BCAT_SV_PACKS_DIR` | Optional host-mounted directory of operator-provided SV Tera Raid BCAT packs referenced by `pack_id` |
+
+When mounting the datasets directory writable (`:rw`) on `openpak-bcat` for UID/GID `65532` (`231067` subuid on host), grant ACL permission strictly on the parent `datasets/` directory (e.g. `setfacl -m u:231067:rwx ~/openpak/deploy/bcat/datasets`) so `bcatserve` can create new title directories without altering ownership or hashes of existing title datasets.
+
 ## Authoring without the website
 
 `cmd/newsctl` is the operator CLI (the website's role-gated pages consume

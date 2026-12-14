@@ -65,6 +65,15 @@ Use `example.env` and a throwaway local PostgreSQL for local runs.
 
 AGPL-3.0-only. See [LICENSE](LICENSE).
 
+## Live event dataset publishers (`bcatserve`)
+
+`bcatserve` exposes optional internal event publishers (authenticated via `X-Internal-Key` using `BCAT_EVENTS_ADMIN_KEY`, or falling back to `BCAT_S2_FEST_ADMIN_KEY`; `404` when unset):
+- Splatoon 2 Splatfests (`/internal/v1/s2/festival/{current,dry-run,publish}`, requires `BCAT_S2_FEST_ADMIN_KEY`)
+- Tetris 99 Maximus Cups (`/internal/v1/t99/cup/{status,publish}` with `?dry_run=1`, `DELETE /internal/v1/t99/cup`)
+- Pokémon Scarlet & Violet Tera Raid Battle Events (`/internal/v1/sv/raid/{status,publish}` with `?dry_run=1`, `DELETE /internal/v1/sv/raid`, optional `BCAT_SV_PACKS_DIR`)
+
+See [native game BCAT](docs/native-game-bcat.md) and [deploy guide](docs/deploy.md) for payload contracts, dataset permissions, and container user details.
+
 ## Container user
 
 The optional News CDN container runs as UID and GID 65532. Grant access to any mounted content using the corresponding host mapping.

@@ -132,3 +132,23 @@ When `BCAT_S2_FEST_ADMIN_KEY` is set on `bcatserve` (answers `404` when unset, r
 - `GET /internal/v1/s2/festival/current` — decodes the active `fesdata/Festival.byaml` BYAML into normalized festival fields (`FestivalId`, teams, RGBA colors, `SpecialStage`, and `Time.{Announce,Start,End,Result}`).
 - `POST /internal/v1/s2/festival/dry-run` — validates a schedule plan and builds `Festival.byaml` against the existing template without writing disk files or altering `manifest.json`.
 - `POST /internal/v1/s2/festival/publish` — single-flight atomic update of `fesdata/Festival.byaml` and `manifest.json` (`size`, `sha256`, and `valid_until` extension if needed), followed by an atomic `datasetfiles.Source.Reload()` so both native BCAT (`render/nativebcat`) and emulator delivery (`render/switchbcat`) serve the new snapshot immediately.
+
+## Tetris 99 Maximus Cup publisher (`internal/t99cup`, `/internal/v1/t99/cup/*`)
+
+When `BCAT_EVENTS_ADMIN_KEY` (or fallback `BCAT_S2_FEST_ADMIN_KEY`) is set on `bcatserve` (`404` when unset, constant-time SHA-256 `X-Internal-Key`, `Cache-Control: no-store`), `internal/t99cup` manages `010040600c5ce000/files/event_info_02/event.dat` while preserving any operator-supplied `event_asset_02/*` and `theme_data_03/*` files:
+
+- Wire format (`event_info_02/event.dat`, checked against Tetris 99 v2.6.0 `main+0xb150` and `0xbf94`): `{Key:Value\x00...}` blocks with 6 required fields (`Id`, `Rom`, `Mode`, `BeginDate`, `EndDate`, `EraseDate`) and optional fields (`PreviewDate`, `Condition`, `Reward`, `Locale`, `AreaCode`, `DefLang`, `MatchID`, `MovieSkip`, `MovieBgm`). Timestamps (`PreviewDate`, `BeginDate`, `EndDate`, `EraseDate`) are decimal Unix epoch seconds (`int64`).
+- `GET /internal/v1/t99/cup/status` — reports current `manifest.json`, decoded `event.dat`, phase (`scheduled | preview | live | ended | inactive`), and preserved asset files.
+- `POST /internal/v1/t99/cup/publish` (`?dry_run=1` validates + encodes + round-trips with zero disk writes) — writes `event_info_02/event.dat` + preserved assets atomically via `internal/bcatwrite` and calls `datasetfiles.Source.Reload()`.
+- `DELETE /internal/v1/t99/cup` — removes `event_info_02/event.dat` (keeping any `event_asset_02/*` / `theme_data_03/*` files if present, or removes the title dataset cleanly when empty) and reloads.
+
+## Pokémon Scarlet & Violet Tera Raid publisher (`internal/svraid`, `/internal/v1/sv/raid/*`)
+
+Under the same `BCAT_EVENTS_ADMIN_KEY` / `BCAT_S2_FEST_ADMIN_KEY` guard, `internal/svraid` manages `0100a3d008c5c000` (Scarlet) and `01008f6008c5e000` (Violet) Poké Portal News BCAT packs:
+
+- Accepts either a named directory pack under `BCAT_SV_PACKS_DIR/<pack_id>` (opened safely with `os.OpenRoot`, traversal-proof) or inline base64 `files` (`http.MaxBytesReader` 8 MiB request cap, 4 MiB `bcatcontainer.MaxPayload` per-file cap). No proprietary game packs or FlatBuffer binaries live in this repository.
+- Validates presence of all 5 required BCAT files (`event_raid_identifier`, `raid_enemy_array`, `fixed_reward_item_array`, `lottery_reward_item_array`, `raid_priority_array`) plus FlatBuffer root/vtable bounds (and non-zero 4-byte LE or FlatBuffer identifier for `event_raid_identifier`).
+- `GET /internal/v1/sv/raid/status`, `POST /internal/v1/sv/raid/publish` (`?dry_run=1` validates with zero writes), `DELETE /internal/v1/sv/raid` (`?target=scarlet|violet|both`).
+
+Note: `datasetfiles.Load(root)` requires every subdirectory directly under `-root` to be a valid 16-hex Switch title ID with a complete `manifest.json`; `internal/bcatwrite` therefore stages temporary files strictly inside `<root>/<titleID>/` and rolls back newly created directories on error. Physical Switch / Harbor online reception of Tetris 99 Maximus Cups and Pokémon SV Tera Raids still requires console/Harbor testing.
+
