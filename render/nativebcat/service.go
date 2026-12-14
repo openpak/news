@@ -83,7 +83,7 @@ func (s *Service) compile(ctx context.Context, title string) (*snapshot, error) 
 	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if cached := s.cache[title]; cached != nil {
+	if cached := s.cache[title]; cached != nil && cached.mod.Equal(mod) {
 		return cached, nil
 	}
 	result := &snapshot{files: map[string][]byte{}, mod: mod}

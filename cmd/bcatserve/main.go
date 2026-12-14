@@ -75,6 +75,7 @@ func main() {
 		native.RegisterRoutes(mux)
 	}
 	registerInternal(mux, source)
+	registerS2Fest(mux, *root, source.Reload)
 	mux.Handle("/", switchbcat.NewService(source, "", nil).Mux())
 	slog.Info("datasets validated", "current_titles", titles)
 	if *check {

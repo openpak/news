@@ -122,3 +122,13 @@ auto-update when the changes have been included in the released images.
 The previous active images are tagged `before-bcat-20261012`, and their
 exact quadlets and image IDs are saved under `~/openpak/deploy/bcat/`.
 No data volume or native News configuration was replaced.
+
+## Splatoon 2 Splatfest generator (`internal/s2fest`, `/internal/v1/s2/festival/*`)
+
+When `BCAT_S2_FEST_ADMIN_KEY` is set on `bcatserve` (answers `404` when unset, requires matching
+`X-Internal-Key`), internal endpoints allow Pakka to inspect, dry-run, and update
+`0100f8f0000a2000/files/fesdata/Festival.byaml`:
+
+- `GET /internal/v1/s2/festival/current` — decodes the active `fesdata/Festival.byaml` BYAML into normalized festival fields (`FestivalId`, teams, RGBA colors, `SpecialStage`, and `Time.{Announce,Start,End,Result}`).
+- `POST /internal/v1/s2/festival/dry-run` — validates a schedule plan and builds `Festival.byaml` against the existing template without writing disk files or altering `manifest.json`.
+- `POST /internal/v1/s2/festival/publish` — single-flight atomic update of `fesdata/Festival.byaml` and `manifest.json` (`size`, `sha256`, and `valid_until` extension if needed), followed by an atomic `datasetfiles.Source.Reload()` so both native BCAT (`render/nativebcat`) and emulator delivery (`render/switchbcat`) serve the new snapshot immediately.

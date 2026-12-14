@@ -15,6 +15,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/openpak/news/internal/content"
@@ -43,6 +44,8 @@ type dataset struct {
 }
 
 type Source struct {
+	rootPath string
+	mu       sync.RWMutex
 	datasets map[string]dataset
 	objects  map[string][]byte
 	mod      time.Time
@@ -51,7 +54,7 @@ type Source struct {
 // Load validates every manifest and file before making any dataset available.
 // root/<title>/manifest.json describes root/<title>/files/<directory>/<file>.
 // Bytes are retained in memory so changing a mounted file cannot invalidate a
-// served manifest's hashes. Replacing a dataset requires restarting the service.
+// served manifest's hashes. Reload swaps in a new validated snapshot atomically.
 func Load(path string) (*Source, error) {
 	root, err := os.OpenRoot(path)
 	if err != nil {
@@ -67,7 +70,7 @@ func Load(path string) (*Source, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Source{datasets: map[string]dataset{}, objects: map[string][]byte{}}
+	s := &Source{rootPath: path, datasets: map[string]dataset{}, objects: map[string][]byte{}}
 	var total int64
 	for _, entry := range entries {
 		if !entry.IsDir() {
@@ -143,10 +146,40 @@ func read(root *os.Root, path string, limit int64) ([]byte, time.Time, error) {
 	return body, info.ModTime(), err
 }
 
+// Reload re-reads and validates all manifests and files from disk, atomically
+// swapping the active snapshot only when the full load succeeds.
+func (s *Source) Reload() error {
+	if s.rootPath == "" {
+		return fmt.Errorf("datasetfiles: cannot reload without a root path")
+	}
+	next, err := Load(s.rootPath)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	if !next.mod.After(s.mod) {
+		next.mod = s.mod.Add(time.Millisecond)
+		for k, ds := range next.datasets {
+			if !ds.mod.After(s.mod) {
+				ds.mod = next.mod
+				next.datasets[k] = ds
+			}
+		}
+	}
+	s.datasets = next.datasets
+	s.objects = next.objects
+	s.mod = next.mod
+	s.mu.Unlock()
+	return nil
+}
+
 func (s *Source) Titles(ctx context.Context) ([]string, time.Time, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	titles := []string{}
-	for title := range s.datasets {
-		if _, _, err := s.CurrentDataset(ctx, title); err == nil {
+	now := time.Now()
+	for title, d := range s.datasets {
+		if !now.Before(d.value.ValidFrom) && now.Before(*d.value.ValidUntil) {
 			titles = append(titles, title)
 		}
 	}
@@ -155,6 +188,8 @@ func (s *Source) Titles(ctx context.Context) ([]string, time.Time, error) {
 }
 
 func (s *Source) CurrentDataset(_ context.Context, title string) (*content.Dataset, time.Time, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	d, ok := s.datasets[title]
 	now := time.Now()
 	if !ok || now.Before(d.value.ValidFrom) || !now.Before(*d.value.ValidUntil) {
@@ -168,11 +203,14 @@ type object struct{ *bytes.Reader }
 func (object) Close() error { return nil }
 
 func (s *Source) OpenObject(_ context.Context, key string) (io.ReadSeekCloser, int64, time.Time, error) {
+	s.mu.RLock()
 	data, ok := s.objects[key]
+	mod := s.mod
+	s.mu.RUnlock()
 	if !ok {
 		return nil, 0, time.Time{}, content.ErrNotFound
 	}
-	return object{bytes.NewReader(data)}, int64(len(data)), s.mod, nil
+	return object{bytes.NewReader(data)}, int64(len(data)), mod, nil
 }
 
 func (*Source) Articles(context.Context, content.AudienceQuery) ([]content.Article, time.Time, error) {

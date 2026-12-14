@@ -3,6 +3,9 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.4.0 — 2026-12-14
+- Added template-based Splatoon 2 `fesdata/Festival.byaml` generator (`internal/byml`, `internal/s2fest`), hot-reloadable `datasetfiles.Source.Reload()` + `render/nativebcat` mod-time cache invalidation, and `BCAT_S2_FEST_ADMIN_KEY`-gated `bcatserve` internal endpoints (`/internal/v1/s2/festival/{current,dry-run,publish}`).
+
 ## v0.3.2 — 2026-11-29
 - Raised the article `lifetime_days` cap from `1..30` to `1..3650` (openpak/prds#178) so evergreen OpenPak channel articles do not silently expire after 30 days on consoles and Harbor.
 

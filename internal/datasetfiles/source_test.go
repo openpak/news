@@ -155,3 +155,43 @@ func TestPayloadCannotEscapeDatasetRoot(t *testing.T) {
 		t.Fatal("accepted a payload symlink outside the dataset root")
 	}
 }
+
+func TestReloadUpdatesSnapshotAndPreservesValidOnCorrupt(t *testing.T) {
+	root := fixture(t, nil)
+	source, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := switchbcat.NewService(source, "", nil).Mux()
+
+	updated := []byte("updated payload v2")
+	sum := sha256.Sum256(updated)
+	m := map[string]any{
+		"format": 1, "title_id": testTitle,
+		"valid_from":  time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+		"valid_until": time.Now().Add(time.Hour).UTC().Format(time.RFC3339),
+		"files":       []map[string]any{{"path": "vsdata/VSSetting_0.byaml", "size": len(updated), "sha256": hex.EncodeToString(sum[:])}},
+	}
+	mb, _ := json.Marshal(m)
+	if err := os.WriteFile(filepath.Join(root, testTitle, "files", "vsdata", "VSSetting_0.byaml"), updated, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, testTitle, "manifest.json"), mb, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := source.Reload(); err != nil {
+		t.Fatalf("reload valid: %v", err)
+	}
+	if f := get(h, "/api/emulator/v1/bcat/titles/"+testTitle+"/files/vsdata/VSSetting_0.byaml", ""); f.Code != 200 || f.Body.String() != "updated payload v2" {
+		t.Fatalf("after reload: %d %q", f.Code, f.Body.String())
+	}
+
+	if err := os.WriteFile(filepath.Join(root, testTitle, "manifest.json"), []byte("{"), 0o644); err == nil {
+		if err := source.Reload(); err == nil {
+			t.Fatal("expected corrupt manifest reload to fail")
+		}
+	}
+	if f := get(h, "/api/emulator/v1/bcat/titles/"+testTitle+"/files/vsdata/VSSetting_0.byaml", ""); f.Code != 200 || f.Body.String() != "updated payload v2" {
+		t.Fatalf("after failed reload: %d %q", f.Code, f.Body.String())
+	}
+}
