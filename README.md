@@ -77,3 +77,9 @@ See [native game BCAT](docs/native-game-bcat.md) and [deploy guide](docs/deploy.
 ## Container user
 
 The optional News CDN container runs as UID and GID 65532. Grant access to any mounted content using the corresponding host mapping.
+
+## Offline event tooling
+
+[Stage a Splatoon 3 festival](tools/s3fest/README.md) from original source
+folders and verify the four regional datasets before isolated testing.
+The tool runs separately from the service and never publishes an event.
