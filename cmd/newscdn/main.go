@@ -27,6 +27,8 @@ import (
 )
 
 func main() {
+	listeners := newHTTPGroup()
+	defer listeners.stop()
 	listen := flag.String("listen", "127.0.0.1:20040", "listen address")
 	dir := flag.String("dir", "", "pre-signed fixture directory")
 	cert := flag.String("tls-cert", "", "TLS certificate file")
@@ -75,7 +77,7 @@ func main() {
 			log.Fatal(err)
 		}
 	} else {
-		h = startAdmin(*data, *dir, *importDir, *importShots, *importManifest, *adminListen, *keep, *verifyKey, fallback)
+		h = startAdmin(listeners, *data, *dir, *importDir, *importShots, *importManifest, *adminListen, *keep, *verifyKey, fallback)
 	}
 	// Match the existing console adapter's non-hybrid curves and legacy TLS
 	// support. This listener serves only the redirected console News hostname.
@@ -102,17 +104,17 @@ func main() {
 	srv.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){}
 	log.Printf("News fixture server listening on %s", *listen)
 	if *cert != "" {
-		err = srv.ListenAndServeTLS(*cert, *key)
+		listeners.start(srv, func() error { return srv.ListenAndServeTLS(*cert, *key) })
 	} else {
-		err = srv.ListenAndServe()
+		listeners.listen(srv)
 	}
-	log.Fatal(err)
+	listeners.wait()
 }
 
 // startAdmin opens the data directory, starts the admin listener and
 // returns the switchable console handler. Secrets come from the
 // environment only and are never logged.
-func startAdmin(data, static, importDir string, importShots bool, importManifest, listen string, keep int, verifyKey string, fallback http.Handler) http.Handler {
+func startAdmin(listeners *httpGroup, data, static, importDir string, importShots bool, importManifest, listen string, keep int, verifyKey string, fallback http.Handler) http.Handler {
 	sw := &newsexperiment.Switch{}
 	cfg := newsadmin.Config{
 		DataDir: data, ImportDir: importDir, ImportScreenshots: importShots, ImportManifest: importManifest,
@@ -157,9 +159,9 @@ func startAdmin(data, static, importDir string, importShots bool, importManifest
 	}
 	admin := &http.Server{Addr: listen, Handler: httplog.Middleware(svc.Handler(adminKey)), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: time.Minute, WriteTimeout: 5 * time.Minute, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10}
-	go func() {
+	{
 		log.Printf("News admin API listening on %s (plain HTTP, internal network only)", listen)
-		log.Fatal(admin.ListenAndServe())
-	}()
+		listeners.listen(admin)
+	}
 	return sw
 }

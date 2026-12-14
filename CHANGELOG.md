@@ -3,6 +3,10 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.5.1 — 2026-12-14
+
+- Handle termination during service restarts. The newscdn process drains its console and optional administration listeners together.
+
 ## v0.5.0 — 2026-12-14
 - Added generic atomic BCAT dataset writer (`internal/bcatwrite`), Tetris 99 Maximus Cup (`010040600c5ce000`, `event_info_02/event.dat`) encoder/parser/runner (`internal/t99cup`), and Pokémon Scarlet/Violet Tera Raid BCAT pack validator/runner (`internal/svraid`, `0100a3d008c5c000` / `01008f6008c5e000`).
 - Added `BCAT_EVENTS_ADMIN_KEY` (falling back to `BCAT_S2_FEST_ADMIN_KEY`) internal endpoints `/internal/v1/t99/cup/{status,publish}` (`?dry_run=1`, `DELETE /internal/v1/t99/cup`) and `/internal/v1/sv/raid/{status,publish}` (`?dry_run=1`, `DELETE /internal/v1/sv/raid`) to `bcatserve`.

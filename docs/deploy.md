@@ -93,3 +93,9 @@ curl 'localhost:20040/v1/articles?platform=switch'
 ## One image, three binaries
 
 The published image (`ghcr.io/openpak/news`) ships `/app/app` (default entrypoint, used by the `openpak-news` quadlet), `/bcatserve` (the `openpak-bcat` quadlet sets `Entrypoint=/bcatserve`) and `/newscdn` (the `openpak-news-experiment` quadlet sets `Entrypoint=/newscdn`). The BCAT verify key is baked in at `/bcat-public.pem`; `newscdn` finds `cjpeg` on the image.
+
+## Process termination
+
+Send `SIGTERM` or `SIGINT` and allow at least ten seconds before forcing a stop.
+The newscdn process drains its console and optional administration listeners together.
+Check the service logs before retrying interrupted writes.
