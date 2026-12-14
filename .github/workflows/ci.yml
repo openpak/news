@@ -10,13 +10,16 @@ concurrency:
   group: news-ci
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-24.04
     services:
       # ports.md 23001: Postgres for integration tests.
       postgres:
-        image: postgres:18-alpine
+        image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
         env:
           POSTGRES_USER: news
           POSTGRES_PASSWORD: secret
@@ -29,8 +32,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.26.x'
       # The news art pipeline shells out to libjpeg-turbo's cjpeg.

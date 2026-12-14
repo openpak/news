@@ -1,6 +1,6 @@
 # Multi-stage, cross-compiled: the build stage runs on the runner's native arch and Go
 # emits the target arch, so linux/arm64 builds need no QEMU.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -13,7 +13,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
 RUN mkdir -p /out/data
 
 # Keep the APK inventory and only the libraries required at runtime.
-FROM alpine:3.24 AS runtime
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
 RUN apk --root /runtime --initdb --no-cache --keys-dir /etc/apk/keys \
     --repositories-file /etc/apk/repositories add --no-scripts alpine-release ca-certificates-bundle tzdata libjpeg-turbo-utils \
  && mkdir -p /runtime/tmp && chmod 1777 /runtime/tmp

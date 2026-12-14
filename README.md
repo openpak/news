@@ -64,3 +64,7 @@ Use `example.env` and a throwaway local PostgreSQL for local runs.
 ## Licence
 
 AGPL-3.0-only. See [LICENSE](LICENSE).
+
+## Container user
+
+The optional News CDN container runs as UID and GID 65532. Grant access to any mounted content using the corresponding host mapping.
