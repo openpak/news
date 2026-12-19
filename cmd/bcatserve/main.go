@@ -77,6 +77,7 @@ func main() {
 	}
 	registerInternal(mux, source)
 	registerS2Fest(mux, *root, source.Reload)
+	registerS2Schedules(mux, *root, nil)
 	registerT99Cup(mux, *root, source.Reload)
 	registerSVRaid(mux, *root, svraid.PacksDirFromEnv(), source.Reload)
 	mux.Handle("/", switchbcat.NewService(source, "", nil).Mux())
