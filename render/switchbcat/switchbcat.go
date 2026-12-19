@@ -3,7 +3,7 @@
 // NO-GO: the topics/list/data payloads on a stock console are signed,
 // encrypted bcat content containers we cannot produce. This package is
 // therefore **emulator-only**: it serves the per-title BCAT datasets to
-// Citron's LayeredFS flow (NB-05) and implements render.Renderer by
+// Harbor's LayeredFS flow (NB-05) and implements render.Renderer by
 // rendering the delivery manifest for a title audience.
 //
 // Console reachability is handled outside this repo: the setup homebrew
@@ -88,7 +88,7 @@ func (s *Service) Mux() *http.ServeMux {
 	// URLs on this host; host-neutral, consumed by website/apps/emulator.
 	mux.HandleFunc("GET /images/{key}", s.handleImage)
 
-	// Emulator delivery (NB-05): per-title BCAT datasets for Citron's
+	// Emulator delivery (NB-05): per-title BCAT datasets for Harbor's
 	// LayeredFS flow.
 	mux.HandleFunc("GET /api/emulator/v1/bcat/titles", s.handleEmuTitles)
 	mux.HandleFunc("GET /api/emulator/v1/bcat/titles/{title}", s.handleEmuManifest)
