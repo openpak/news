@@ -3,6 +3,10 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## Unreleased
+
+- Splatoon 2 channel auto-subscription (`channels/lineup.json`, `openpak/prds#613`): include EU (`0100f8f0000a2000`) and JP (`01003c700009c000`) alongside US (`01003bc0000a0000`) in `openpak_splatoon_2`'s `application_ids`.
+
 ## v0.5.1 — 2026-12-14
 
 - Handle termination during service restarts. The newscdn process drains its console and optional administration listeners together.
