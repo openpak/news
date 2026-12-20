@@ -70,6 +70,7 @@ AGPL-3.0-only. See [LICENSE](LICENSE).
 `bcatserve` exposes optional internal event publishers (authenticated via `X-Internal-Key` using `BCAT_EVENTS_ADMIN_KEY`, or falling back to `BCAT_S2_FEST_ADMIN_KEY`; `404` when unset):
 - Splatoon 2 Splatfests (`/internal/v1/s2/festival/{current,dry-run,publish}`, requires `BCAT_S2_FEST_ADMIN_KEY`)
 - Tetris 99 Maximus Cups (`/internal/v1/t99/cup/{status,publish}` with `?dry_run=1`, `DELETE /internal/v1/t99/cup`)
+- Super Mario Bros. 35 Special Battles (`/internal/v1/smb35/special/{status,publish}` with `?dry_run=1`, `DELETE /internal/v1/smb35/special`; auto-rotates weekly across 12 curated presets unless `BCAT_SMB35_AUTO_ROTATE=0`)
 - Pokémon Scarlet & Violet Tera Raid Battle Events (`/internal/v1/sv/raid/{status,publish}` with `?dry_run=1`, `DELETE /internal/v1/sv/raid`, optional `BCAT_SV_PACKS_DIR`)
 
 See [native game BCAT](docs/native-game-bcat.md) and [deploy guide](docs/deploy.md) for payload contracts, dataset permissions, and container user details.

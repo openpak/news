@@ -79,16 +79,42 @@ func main() {
 	registerS2Fest(mux, *root, source.Reload)
 	registerS2Schedules(mux, *root, nil)
 	registerT99Cup(mux, *root, source.Reload)
+	smb35Runner := registerSMB35Special(mux, *root, source.Reload)
 	registerSVRaid(mux, *root, svraid.PacksDirFromEnv(), source.Reload)
 	mux.Handle("/", switchbcat.NewService(source, "", nil).Mux())
 	slog.Info("datasets validated", "current_titles", titles)
 	if *check {
 		return
 	}
+	if os.Getenv("BCAT_SMB35_AUTO_ROTATE") != "0" {
+		if updated, err := smb35Runner.EnsureRotating(time.Now().UTC()); err != nil {
+			slog.Warn("smb35 special battle auto-rotate failed", "error", err)
+		} else if updated {
+			slog.Info("smb35 special battle rotating schedule published")
+		}
+	}
 	server := &http.Server{Addr: *listen, Handler: httplog.Middleware(mux),
 		ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if os.Getenv("BCAT_SMB35_AUTO_ROTATE") != "0" {
+		go func() {
+			t := time.NewTicker(6 * time.Hour)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case now := <-t.C:
+					if updated, err := smb35Runner.EnsureRotating(now.UTC()); err != nil {
+						slog.Warn("smb35 special battle refresh failed", "error", err)
+					} else if updated {
+						slog.Info("smb35 special battle rotating schedule refreshed")
+					}
+				}
+			}
+		}()
+	}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)

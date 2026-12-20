@@ -152,3 +152,13 @@ Under the same `BCAT_EVENTS_ADMIN_KEY` / `BCAT_S2_FEST_ADMIN_KEY` guard, `intern
 
 Note: `datasetfiles.Load(root)` requires every subdirectory directly under `-root` to be a valid 16-hex Switch title ID with a complete `manifest.json`; `internal/bcatwrite` therefore stages temporary files strictly inside `<root>/<titleID>/` and rolls back newly created directories on error. Physical Switch / Harbor online reception of Tetris 99 Maximus Cups and Pokémon SV Tera Raids still requires console/Harbor testing.
 
+## Super Mario Bros. 35 Special Battle publisher (`internal/smb35sp`, `/internal/v1/smb35/special/*`)
+
+Under the same `BCAT_EVENTS_ADMIN_KEY` / `BCAT_S2_FEST_ADMIN_KEY` guard (`404` when unset, constant-time SHA-256 `X-Internal-Key`, `Cache-Control: no-store`), `internal/smb35sp` manages `0100277011f1a000/files/sp_battle_info/master`:
+
+- Wire format (`sp_battle_info/master`, verified against Super Mario Bros. 35 `v1.0.2` `main.bin` at `0xc80..0x1a18`): concatenated Arika `{Key:Value\x00...}` blocks with unique `Id` (`u16`), unique `BoardId` (`u16`, `!= 100`), `ReleaseDate`, `BeginDate`, `EndDate` (`int64` Unix epoch seconds), and 1..10 `CourseSet0`..`CourseSet9` entries (`T<sec>/C<coins>[/super|fire|star]` header + `all` / `randA` / `randB` / `W-S` stage slots, each `<= 2047` bytes).
+- **Automatic weekly rotation**: on startup and every 6 hours (unless `BCAT_SMB35_AUTO_ROTATE=0`), `bcatserve` automatically publishes and refreshes a rotating 12-preset weekly schedule (current week live + next week preview) whenever no custom schedule has been published.
+- `GET /internal/v1/smb35/special/status` — reports current `manifest.json`, decoded Special Battle blocks, and active/upcoming/ended phase per event.
+- `POST /internal/v1/smb35/special/publish` (`?dry_run=1` validates + encodes + round-trips with zero disk writes) — writes `sp_battle_info/master` atomically via `internal/bcatwrite` and calls `datasetfiles.Source.Reload()`.
+- `DELETE /internal/v1/smb35/special` — removes `sp_battle_info/master` and cleans up the title dataset when empty, then reloads.
+

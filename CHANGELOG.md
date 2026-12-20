@@ -5,6 +5,7 @@ of truth; this file is the readable summary.
 
 ## Unreleased
 
+- Super Mario Bros. 35 Special Battle BCAT publisher & weekly auto-rotation (`internal/smb35sp`, `cmd/bcatserve/smb35sp.go`, `openpak/prds#671`): encode, parse, and validate `0100277011f1a000/files/sp_battle_info/master` (`v1.0.2` wire format), serve `BCAT_EVENTS_ADMIN_KEY`-gated `/internal/v1/smb35/special/{status,publish}` (`?dry_run=1`) and `DELETE /internal/v1/smb35/special`, and automatically publish/refresh a rotating 12-preset weekly Special Battle schedule on startup and every 6 hours unless `BCAT_SMB35_AUTO_ROTATE=0`.
 - Splatoon 2 read-only schedules API (`cmd/bcatserve/s2schedules.go`, `openpak/prds#613`): serve `GET /api/v1/s2/schedules.json` decoding current and upcoming Regular/Ranked/League VS rotations (`VSSetting_0.byaml`), Salmon Run shifts (`CoopSetting.byaml`), and active Splatfest metadata (`Festival.byaml`) for OpenSplat and companion services.
 - Splatoon 2 channel auto-subscription (`channels/lineup.json`, `openpak/prds#613`): include EU (`0100f8f0000a2000`) and JP (`01003c700009c000`) alongside US (`01003bc0000a0000`) in `openpak_splatoon_2`'s `application_ids`.
 

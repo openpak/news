@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/openpak/news/internal/datasetfiles"
+	"github.com/openpak/news/internal/smb35sp"
 	"github.com/openpak/news/internal/svraid"
 	"github.com/openpak/news/internal/t99cup"
 	"github.com/openpak/news/render/switchbcat"
@@ -35,6 +36,7 @@ func TestT99CupAndSVRaidEndpoints(t *testing.T) {
 	mux := http.NewServeMux()
 	registerInternal(mux, src)
 	registerT99Cup(mux, root, src.Reload)
+	registerSMB35Special(mux, root, src.Reload)
 	registerSVRaid(mux, root, "", src.Reload)
 	mux.Handle("/", switchbcat.NewService(src, "", nil).Mux())
 
@@ -124,5 +126,22 @@ func TestT99CupAndSVRaidEndpoints(t *testing.T) {
 	}
 	if del := do(http.MethodDelete, "/internal/v1/sv/raid?target=both", "events-secret", nil); del.Code != 200 || !bytes.Contains(del.Body.Bytes(), []byte(`"scarlet":true`)) {
 		t.Fatalf("sv delete: %d %s", del.Code, del.Body.String())
+	}
+
+	smbReq := smb35sp.PublishRequest{Mode: "rotating"}
+	if dry := do(http.MethodPost, "/internal/v1/smb35/special/publish?dry_run=1", "events-secret", smbReq); dry.Code != 200 || !bytes.Contains(dry.Body.Bytes(), []byte(`"dry_run":true`)) {
+		t.Fatalf("smb35 dry-run: %d %s", dry.Code, dry.Body.String())
+	}
+	if pub := do(http.MethodPost, "/internal/v1/smb35/special/publish", "events-secret", smbReq); pub.Code != 200 || !bytes.Contains(pub.Body.Bytes(), []byte(`"sp_battle_info/master"`)) {
+		t.Fatalf("smb35 publish: %d %s", pub.Code, pub.Body.String())
+	}
+	if dl := do(http.MethodGet, "/api/emulator/v1/bcat/titles/"+smb35sp.TitleID+"/files/"+smb35sp.MasterPath, "", nil); dl.Code != 200 || !bytes.Contains(dl.Body.Bytes(), []byte("{Id:")) {
+		t.Fatalf("smb35 download: %d %q", dl.Code, dl.Body.Bytes())
+	}
+	if st := do(http.MethodGet, "/internal/v1/smb35/special/status", "events-secret", nil); st.Code != 200 || !bytes.Contains(st.Body.Bytes(), []byte(`"phase":"live"`)) {
+		t.Fatalf("smb35 status: %d %s", st.Code, st.Body.String())
+	}
+	if del := do(http.MethodDelete, "/internal/v1/smb35/special", "events-secret", nil); del.Code != 200 || !bytes.Contains(del.Body.Bytes(), []byte(`"deleted":true`)) {
+		t.Fatalf("smb35 delete: %d %s", del.Code, del.Body.String())
 	}
 }
