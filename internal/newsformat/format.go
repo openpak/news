@@ -360,42 +360,41 @@ type Article struct {
 }
 
 // More is the article's link button. Type is "game", "shop" or "browser".
-// Keys match qlaunch's more parser (22.5.0): text (optional custom button
-// label), application_ids (1..5 uint64 title IDs), application_arg (raw
-// binary launch parameter up to 16 KiB, msgpack bin, for "game" gift drops),
-// query (raw eShop query), and url (https browser page). Only set fields
-// are emitted.
+// On the wire (verified in qlaunch sub_bd6fa0), "more" is a nested map
+// keyed by Type — e.g. {"game": {"text": …, "application_ids": […],
+// "application_arg": <bin>}}, {"shop": {"text": …, "query": …}}, or
+// {"browser": {"text": …, "url": …}}. Only set fields are emitted.
 type More struct {
 	Type           string
-	Text           string   // optional button label
+	Text           string   // optional button label (<= 63 UTF-16 code units)
 	ApplicationIDs []uint64 // title ids, e.g. 0x0100abcd12340000
 	ApplicationArg []byte   // raw binary launch parameter (game), encoded as msgpack bin
-	Query          string   // raw eShop query (shop)
+	Query          string   // raw eShop query (shop or game fallback)
 	URL            string   // https page (browser)
 }
 
 func (m *More) encode() Map {
-	out := Map{{"type", m.Type}}
+	inner := Map{}
 	if m.Text != "" {
-		out = append(out, Field{"text", m.Text})
+		inner = append(inner, Field{"text", m.Text})
 	}
 	if len(m.ApplicationIDs) > 0 {
 		ids := make([]any, 0, len(m.ApplicationIDs))
 		for _, id := range m.ApplicationIDs {
 			ids = append(ids, int64(id))
 		}
-		out = append(out, Field{"application_ids", ids})
+		inner = append(inner, Field{"application_ids", ids})
 	}
 	if len(m.ApplicationArg) > 0 {
-		out = append(out, Field{"application_arg", m.ApplicationArg})
+		inner = append(inner, Field{"application_arg", m.ApplicationArg})
 	}
 	if m.Query != "" {
-		out = append(out, Field{"query", m.Query})
+		inner = append(inner, Field{"query", m.Query})
 	}
 	if m.URL != "" {
-		out = append(out, Field{"url", m.URL})
+		inner = append(inner, Field{"url", m.URL})
 	}
-	return out
+	return Map{{m.Type, inner}}
 }
 
 // Priority is the record priority of a normal article. qlaunch's main

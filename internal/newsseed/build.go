@@ -25,6 +25,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/openpak/news/internal/bcatcontainer"
 	"github.com/openpak/news/internal/newsformat"
@@ -47,8 +48,9 @@ const maxListURL = 256
 // maxApplicationArg is qlaunch's maximum binary length for more.application_arg (0x4000).
 const maxApplicationArg = 16384
 
-// maxMoreText bounds the optional custom label on a more link button.
-const maxMoreText = 128
+// maxMoreText bounds the optional custom label on a more link button (qlaunch
+// converts more.*.text into a 64-UTF-16-unit buffer including NUL).
+const maxMoreText = 63
 
 type artSpec struct {
 	Motif string `json:"motif"`
@@ -128,8 +130,8 @@ func (m *moreSpec) check() error {
 		return nil
 	}
 	if m.Text != "" {
-		if strings.TrimSpace(m.Text) == "" || len(m.Text) > maxMoreText {
-			return fmt.Errorf("more.text must be 1..%d bytes", maxMoreText)
+		if strings.TrimSpace(m.Text) == "" || utf8.RuneCountInString(m.Text) > maxMoreText {
+			return fmt.Errorf("more.text must be 1..%d characters", maxMoreText)
 		}
 		if strings.ContainsAny(m.Text, "\r\n\x0e\x0f") {
 			return fmt.Errorf("more.text cannot contain newlines or control characters 0x0e/0x0f")

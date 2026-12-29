@@ -637,7 +637,8 @@ func TestTitlesAndLinks(t *testing.T) {
 	}
 	record := decodeFile(t, filepath.Join(out, "openpak_test", "2609100001", "article.msgpack")).(newsformat.Map)
 	more, _ := get(record, "more").(newsformat.Map)
-	if strings.Join(keys(more), ",") != "type,application_ids" || get(more, "application_ids").([]any)[0].(int64) != 0x0100abcd12340000 {
+	game, _ := get(more, "game").(newsformat.Map)
+	if strings.Join(keys(more), ",") != "game" || strings.Join(keys(game), ",") != "application_ids" || get(game, "application_ids").([]any)[0].(int64) != 0x0100abcd12340000 {
 		t.Fatalf("more = %+v", more)
 	}
 
@@ -651,6 +652,7 @@ func TestTitlesAndLinks(t *testing.T) {
 		"arg_too_large":   `"more": {"type": "game", "application_ids": ["0100abcd12340000"], "application_arg_b64": "` + base64.StdEncoding.EncodeToString(make([]byte, maxApplicationArg+1)) + `"},`,
 		"text_control_0e": `"more": {"type": "game", "text": "bad\u000etext", "application_ids": ["0100abcd12340000"]},`,
 		"text_newline":    `"more": {"type": "game", "text": "line1\nline2", "application_ids": ["0100abcd12340000"]},`,
+		"text_too_long":   `"more": {"type": "game", "text": "` + strings.Repeat("a", maxMoreText+1) + `", "application_ids": ["0100abcd12340000"]},`,
 	} {
 		if err := os.WriteFile(path, bytes.Replace(raw, []byte(`"lifetime_days"`), []byte(bad+`"lifetime_days"`), 1), 0644); err != nil {
 			t.Fatal(err)
@@ -671,13 +673,14 @@ func TestTitlesAndLinks(t *testing.T) {
 	buildDir(t, source, outGift)
 	giftRecord := decodeFile(t, filepath.Join(outGift, "openpak_test", "2609100001", "article.msgpack")).(newsformat.Map)
 	giftMore, _ := get(giftRecord, "more").(newsformat.Map)
-	if strings.Join(keys(giftMore), ",") != "type,text,application_ids,application_arg" {
-		t.Fatalf("gift more keys = %v", keys(giftMore))
+	giftGame, _ := get(giftMore, "game").(newsformat.Map)
+	if strings.Join(keys(giftMore), ",") != "game" || strings.Join(keys(giftGame), ",") != "text,application_ids,application_arg" {
+		t.Fatalf("gift more = %+v", giftMore)
 	}
-	if get(giftMore, "text") != "Claim in Splatoon 2" {
-		t.Fatalf("gift more text = %v", get(giftMore, "text"))
+	if get(giftGame, "text") != "Claim in Splatoon 2" {
+		t.Fatalf("gift more text = %v", get(giftGame, "text"))
 	}
-	if gotArg, _ := get(giftMore, "application_arg").([]byte); !bytes.Equal(gotArg, wantArg) {
+	if gotArg, _ := get(giftGame, "application_arg").([]byte); !bytes.Equal(gotArg, wantArg) {
 		t.Fatalf("gift application_arg = %x, want %x", gotArg, wantArg)
 	}
 }

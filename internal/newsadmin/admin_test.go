@@ -683,6 +683,10 @@ func TestPublishGiftCrateArticle(t *testing.T) {
 	if !bytes.Contains(rawArticle, wantBin) {
 		t.Fatalf("published article missing msgpack bin BZGN payload")
 	}
+	// Verify nested qlaunch wire shape: more -> {"game": {...}} (fixmap 0x81, fixstr "game" 0xa4 "game").
+	if !bytes.Contains(rawArticle, []byte{0xa4, 'm', 'o', 'r', 'e', 0x81, 0xa4, 'g', 'a', 'm', 'e'}) {
+		t.Fatalf("published article missing nested more.game map")
+	}
 	if !bytes.Contains(rawArticle, []byte("Claim in Splatoon 2")) {
 		t.Fatalf("published article missing more.text button label")
 	}

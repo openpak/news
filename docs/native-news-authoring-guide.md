@@ -77,8 +77,10 @@ base64 decoding to 1..16384 bytes, encoded on the wire as MessagePack `bin`
 for `application_arg`, passed to the launched title via
 `nn::oe::TryPopLaunchParameter`), `shop` needs a query (or title ids), and
 `browser` needs an https URL of at most 256 bytes. Any type may set an
-optional custom button label with `text` (1..128 bytes, no CR/LF or
-U+000E/U+000F). Only the fields you set are emitted. Use `cmd/s2gift` (also
+optional custom button label with `text` (1..63 characters, no CR/LF or
+U+000E/U+000F). On the wire, `newsformat` nests these fields under the button
+kind (`more.game`, `more.shop`, or `more.browser`) as verified in qlaunch's
+`sub_bd6fa0` parser. Only the fields you set are emitted. Use `cmd/s2gift` (also
 shipped as `/s2gift` in the container image) to generate and inspect Splatoon
 2 `"BZGN"` Delivery Box gift crate payloads (`more` JSON or base64). The key
 names and wire types (`application_ids`, binary `application_arg` ≤ 0x4000,

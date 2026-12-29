@@ -151,13 +151,16 @@ func TestArticlePayloadOrder(t *testing.T) {
 		t.Fatal("essential_pickup values")
 	}
 
-	// more is appended only when set, with only the fields the author set.
+	// more is appended only when set, nested under its button kind ("game"/"shop"/"browser")
+	// as qlaunch sub_bd6fa0 expects.
 	a.More = &More{Type: "game", ApplicationIDs: []uint64{0x0100abcd12340000}}
 	p = a.Payload()
 	assertOrder(t, p, append(append([]string{}, want...), "more"))
 	more := p[len(p)-1].Value.(Map)
-	assertOrder(t, more, []string{"type", "application_ids"})
-	if more[1].Value.([]any)[0].(int64) != 0x0100abcd12340000 {
+	assertOrder(t, more, []string{"game"})
+	game := more[0].Value.(Map)
+	assertOrder(t, game, []string{"application_ids"})
+	if game[0].Value.([]any)[0].(int64) != 0x0100abcd12340000 {
 		t.Fatal("application id")
 	}
 	a.More = &More{
@@ -167,9 +170,11 @@ func TestArticlePayloadOrder(t *testing.T) {
 		ApplicationArg: []byte("BZGN\x00\x00\x00\x00"),
 	}
 	more = a.Payload()[len(want)].Value.(Map)
-	assertOrder(t, more, []string{"type", "text", "application_ids", "application_arg"})
-	if more[1].Value != "Claim Gift" || !bytes.Equal(more[3].Value.([]byte), []byte("BZGN\x00\x00\x00\x00")) {
-		t.Fatalf("game more with arg = %+v", more)
+	assertOrder(t, more, []string{"game"})
+	game = more[0].Value.(Map)
+	assertOrder(t, game, []string{"text", "application_ids", "application_arg"})
+	if game[0].Value != "Claim Gift" || !bytes.Equal(game[2].Value.([]byte), []byte("BZGN\x00\x00\x00\x00")) {
+		t.Fatalf("game more with arg = %+v", game)
 	}
 	// application_arg must encode as MessagePack bin (0xc4), not str.
 	encodedMore := mustEncode(t, more)
@@ -178,9 +183,13 @@ func TestArticlePayloadOrder(t *testing.T) {
 		t.Fatalf("application_arg not encoded as msgpack bin: % x", encodedMore)
 	}
 	a.More = &More{Type: "browser", URL: "https://openpak.example/x"}
-	assertOrder(t, a.Payload()[len(want)].Value.(Map), []string{"type", "url"})
+	browserMore := a.Payload()[len(want)].Value.(Map)
+	assertOrder(t, browserMore, []string{"browser"})
+	assertOrder(t, browserMore[0].Value.(Map), []string{"url"})
 	a.More = &More{Type: "shop", Query: "dst_nsuid=1"}
-	assertOrder(t, a.Payload()[len(want)].Value.(Map), []string{"type", "query"})
+	shopMore := a.Payload()[len(want)].Value.(Map)
+	assertOrder(t, shopMore, []string{"shop"})
+	assertOrder(t, shopMore[0].Value.(Map), []string{"query"})
 	a.More = nil
 
 	// Expired variant keeps identity and shrinks the window.
