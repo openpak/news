@@ -13,6 +13,7 @@ package newsseed
 
 import (
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
@@ -42,6 +43,12 @@ var reservedDirs = map[string]bool{"retired": true, "titles": true, "screenshots
 
 // maxListURL is the list parser's url buffer (256 bytes).
 const maxListURL = 256
+
+// maxApplicationArg is qlaunch's maximum binary length for more.application_arg (0x4000).
+const maxApplicationArg = 16384
+
+// maxMoreText bounds the optional custom label on a more link button.
+const maxMoreText = 128
 
 type artSpec struct {
 	Motif string `json:"motif"`
@@ -104,22 +111,45 @@ type essentialSpec struct {
 func validPriority(p int) bool { return p > 50 && p < 1999 }
 
 // moreSpec is the article's optional link button: "game" opens a title
-// (application_ids), "shop" opens the eShop with a raw query, "browser"
-// opens an https page.
+// (application_ids, plus optional base64-encoded binary application_arg_b64),
+// "shop" opens the eShop with a raw query, "browser" opens an https page.
+// Any type may set an optional custom button label via text.
 type moreSpec struct {
-	Type           string   `json:"type"`
-	ApplicationIDs []string `json:"application_ids,omitempty"`
-	Query          string   `json:"query,omitempty"`
-	URL            string   `json:"url,omitempty"`
+	Type              string   `json:"type"`
+	Text              string   `json:"text,omitempty"`
+	ApplicationIDs    []string `json:"application_ids,omitempty"`
+	ApplicationArgB64 string   `json:"application_arg_b64,omitempty"`
+	Query             string   `json:"query,omitempty"`
+	URL               string   `json:"url,omitempty"`
 }
 
 func (m *moreSpec) check() error {
 	if m == nil {
 		return nil
 	}
+	if m.Text != "" {
+		if strings.TrimSpace(m.Text) == "" || len(m.Text) > maxMoreText {
+			return fmt.Errorf("more.text must be 1..%d bytes", maxMoreText)
+		}
+		if strings.ContainsAny(m.Text, "\r\n\x0e\x0f") {
+			return fmt.Errorf("more.text cannot contain newlines or control characters 0x0e/0x0f")
+		}
+	}
 	ids, err := parseTitleIDs(m.ApplicationIDs)
 	if err != nil {
 		return err
+	}
+	if m.ApplicationArgB64 != "" {
+		if m.Type != "game" {
+			return fmt.Errorf("application_arg_b64 is only valid for game links")
+		}
+		raw, err := base64.StdEncoding.DecodeString(m.ApplicationArgB64)
+		if err != nil {
+			return fmt.Errorf("application_arg_b64: invalid base64: %w", err)
+		}
+		if len(raw) == 0 || len(raw) > maxApplicationArg {
+			return fmt.Errorf("application_arg_b64 must decode to 1..%d bytes", maxApplicationArg)
+		}
 	}
 	switch m.Type {
 	case "game":
@@ -145,7 +175,18 @@ func (m *moreSpec) format() *newsformat.More {
 		return nil
 	}
 	ids, _ := parseTitleIDs(m.ApplicationIDs) // checked at load
-	return &newsformat.More{Type: m.Type, ApplicationIDs: ids, Query: m.Query, URL: m.URL}
+	var arg []byte
+	if m.ApplicationArgB64 != "" {
+		arg, _ = base64.StdEncoding.DecodeString(m.ApplicationArgB64) // checked at load
+	}
+	return &newsformat.More{
+		Type:           m.Type,
+		Text:           m.Text,
+		ApplicationIDs: ids,
+		ApplicationArg: arg,
+		Query:          m.Query,
+		URL:            m.URL,
+	}
 }
 
 func parseTitleIDs(in []string) ([]uint64, error) {

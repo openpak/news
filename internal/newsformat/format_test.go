@@ -160,6 +160,23 @@ func TestArticlePayloadOrder(t *testing.T) {
 	if more[1].Value.([]any)[0].(int64) != 0x0100abcd12340000 {
 		t.Fatal("application id")
 	}
+	a.More = &More{
+		Type:           "game",
+		Text:           "Claim Gift",
+		ApplicationIDs: []uint64{0x0100f8f0000a2000},
+		ApplicationArg: []byte("BZGN\x00\x00\x00\x00"),
+	}
+	more = a.Payload()[len(want)].Value.(Map)
+	assertOrder(t, more, []string{"type", "text", "application_ids", "application_arg"})
+	if more[1].Value != "Claim Gift" || !bytes.Equal(more[3].Value.([]byte), []byte("BZGN\x00\x00\x00\x00")) {
+		t.Fatalf("game more with arg = %+v", more)
+	}
+	// application_arg must encode as MessagePack bin (0xc4), not str.
+	encodedMore := mustEncode(t, more)
+	wantBin := append([]byte{0xc4, 0x08}, []byte("BZGN\x00\x00\x00\x00")...)
+	if !bytes.Contains(encodedMore, wantBin) {
+		t.Fatalf("application_arg not encoded as msgpack bin: % x", encodedMore)
+	}
 	a.More = &More{Type: "browser", URL: "https://openpak.example/x"}
 	assertOrder(t, a.Payload()[len(want)].Value.(Map), []string{"type", "url"})
 	a.More = &More{Type: "shop", Query: "dst_nsuid=1"}

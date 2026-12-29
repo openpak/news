@@ -67,15 +67,23 @@ qlaunch's main list shows only `50 < priority < 1000`.
 An article can end with a link button, `more`. Set it in the article JSON:
 
 ```json
-"more": {"type": "game", "application_ids": ["0100abcd12340000"]}
+"more": {"type": "game", "text": "Claim in Splatoon 2", "application_ids": ["0100f8f0000a2000", "01003bc0000a0000", "01003c700009c000"], "application_arg_b64": "<base64>"}
 "more": {"type": "shop", "query": "dst_nsuid=70010000000001"}
 "more": {"type": "browser", "url": "https://openpak.example/guide"}
 ```
 
-`game` needs 1–5 title ids, `shop` a query (or title ids), and `browser` an
-https URL of at most 256 bytes. Only the fields you set are emitted. The key
-names are read from 22.5.0 qlaunch; which fields each type uses is inferred
-and unverified on hardware (see [console wire facts](protocol.md#console-wire-facts-native-news)). The earlier LIST/body-array
+`game` needs 1–5 title ids and may carry `application_arg_b64` (standard
+base64 decoding to 1..16384 bytes, encoded on the wire as MessagePack `bin`
+for `application_arg`, passed to the launched title via
+`nn::oe::TryPopLaunchParameter`), `shop` needs a query (or title ids), and
+`browser` needs an https URL of at most 256 bytes. Any type may set an
+optional custom button label with `text` (1..128 bytes, no CR/LF or
+U+000E/U+000F). Only the fields you set are emitted. Use `cmd/s2gift` (also
+shipped as `/s2gift` in the container image) to generate and inspect Splatoon
+2 `"BZGN"` Delivery Box gift crate payloads (`more` JSON or base64). The key
+names and wire types (`application_ids`, binary `application_arg` ≤ 0x4000,
+`text` rejecting UTF-16 0x000e/0x000f) are verified from 22.5.0 qlaunch
+(see [console wire facts](protocol.md#console-wire-facts-native-news)). The earlier LIST/body-array
 experiments displayed titles without working body/images; do not treat those
 historical fixtures as the current example. The sample preserves the working
 layout but uses an OpenPak channel ID whose article association is still untested.

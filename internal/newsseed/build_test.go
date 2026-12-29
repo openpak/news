@@ -3,6 +3,7 @@ package newsseed
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -641,10 +642,15 @@ func TestTitlesAndLinks(t *testing.T) {
 	}
 
 	for name, bad := range map[string]string{
-		"type":    `"more": {"type": "system_applet"},`,
-		"game":    `"more": {"type": "game"},`,
-		"browser": `"more": {"type": "browser", "url": "http://x"},`,
-		"id":      `"more": {"type": "game", "application_ids": ["0100ABCD12340000"]},`,
+		"type":            `"more": {"type": "system_applet"},`,
+		"game":            `"more": {"type": "game"},`,
+		"browser":         `"more": {"type": "browser", "url": "http://x"},`,
+		"id":              `"more": {"type": "game", "application_ids": ["0100ABCD12340000"]},`,
+		"arg_not_game":    `"more": {"type": "browser", "url": "https://openpak.org", "application_arg_b64": "QlpHTg=="},`,
+		"arg_bad_b64":     `"more": {"type": "game", "application_ids": ["0100abcd12340000"], "application_arg_b64": "not-base64!"},`,
+		"arg_too_large":   `"more": {"type": "game", "application_ids": ["0100abcd12340000"], "application_arg_b64": "` + base64.StdEncoding.EncodeToString(make([]byte, maxApplicationArg+1)) + `"},`,
+		"text_control_0e": `"more": {"type": "game", "text": "bad\u000etext", "application_ids": ["0100abcd12340000"]},`,
+		"text_newline":    `"more": {"type": "game", "text": "line1\nline2", "application_ids": ["0100abcd12340000"]},`,
 	} {
 		if err := os.WriteFile(path, bytes.Replace(raw, []byte(`"lifetime_days"`), []byte(bad+`"lifetime_days"`), 1), 0644); err != nil {
 			t.Fatal(err)
@@ -652,5 +658,26 @@ func TestTitlesAndLinks(t *testing.T) {
 		if _, err := loadArticle(path); err == nil {
 			t.Fatalf("bad more (%s) accepted", name)
 		}
+	}
+
+	// Valid game gift drop with application_arg_b64 + custom text.
+	wantArg := []byte("BZGN\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00")
+	withGift := bytes.Replace(raw, []byte(`"lifetime_days"`),
+		[]byte(`"more": {"type": "game", "text": "Claim in Splatoon 2", "application_ids": ["0100f8f0000a2000"], "application_arg_b64": "`+base64.StdEncoding.EncodeToString(wantArg)+`"}, "lifetime_days"`), 1)
+	if err := os.WriteFile(path, withGift, 0644); err != nil {
+		t.Fatal(err)
+	}
+	outGift := filepath.Join(t.TempDir(), "build-gift")
+	buildDir(t, source, outGift)
+	giftRecord := decodeFile(t, filepath.Join(outGift, "openpak_test", "2609100001", "article.msgpack")).(newsformat.Map)
+	giftMore, _ := get(giftRecord, "more").(newsformat.Map)
+	if strings.Join(keys(giftMore), ",") != "type,text,application_ids,application_arg" {
+		t.Fatalf("gift more keys = %v", keys(giftMore))
+	}
+	if get(giftMore, "text") != "Claim in Splatoon 2" {
+		t.Fatalf("gift more text = %v", get(giftMore, "text"))
+	}
+	if gotArg, _ := get(giftMore, "application_arg").([]byte); !bytes.Equal(gotArg, wantArg) {
+		t.Fatalf("gift application_arg = %x, want %x", gotArg, wantArg)
 	}
 }

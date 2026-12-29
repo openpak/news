@@ -61,9 +61,11 @@ Article file fields: `title` (≤ 100 chars), `body` (**one paragraph**,
 `footer` (≤ 80), `language` + `supported_languages` (`en-GB` style, the
 article language must be listed), `lifetime_days` (1..3650), `art`
 (`motif`) and an optional `more` link button: `{"type": "game",
-"application_ids": ["<tid16>"]}`, `{"type": "shop", "query": "…"}` or
-`{"type": "browser", "url": "https://…"}` (see the
-[authoring guide](../docs/native-news-authoring-guide.md)).
+"application_ids": ["<tid16>"], "application_arg_b64": "<base64>", "text": "…"}`,
+`{"type": "shop", "query": "…", "text": "…"}` or
+`{"type": "browser", "url": "https://…", "text": "…"}` (see the
+[authoring guide](../docs/native-news-authoring-guide.md)). Use `cmd/s2gift` to
+build and inspect Splatoon 2 `"BZGN"` gift crate `more` blocks.
 
 Optional article fields (the admin API writes them; see
 [`docs/admin-api.md`](../docs/admin-api.md)): `published_at` (RFC 3339 UTC;

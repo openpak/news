@@ -163,8 +163,8 @@ qlaunch values are ELF vaddrs unless noted. **V** = seen in the binary,
 | --- | --- |
 | `latest_news_urls` is parsed by nothing in 22.5.0; the key is no longer emitted | V, gap report P2 |
 | `shop_query` exists in qlaunch (channel eShop button) and is passed raw to the shop applet | V (string, qlaunch strings offset 12435269), I (placement in detail) |
-| Article `more` keys: `type` (`shop`, `browser`, `game`, `system_applet`, `nso`), `query`, `url`, `relative_url`, `application_ids`, `application_arg`, `allow_domains` | V (keys), I (semantics); gap report |
-| **U**: the msgpack type of `more.application_ids`. OpenPak emits integers, like the record's `application_ids`. Which keys each `type` reads is also **U**; OpenPak emits only the keys the author set | U |
+| Article `more` keys: `type` (`shop`, `browser`, `game`, `system_applet`, `nso`), `text` (UTF-8 str; rejects UTF-16 `0x000e`/`0x000f`), `query` (≤ 0x800 bytes), `url`, `relative_url`, `application_ids` (int64 or array of 1..5 int64 title IDs), `application_arg` (MessagePack `bin`, ≤ 0x4000 bytes, passed as launch parameter for `type: "game"`), `allow_domains` | V (qlaunch `sub_bd6fa0`, `sub_bc22d0`), gap report |
+| Splatoon 2 `BZGN` Delivery Box launch parameter (`internal/s2gift`, `cmd/s2gift`): 32-byte LE header (`0x4E475A42` `"BZGN"`, count at `+0x10`, max 0x1000 bytes via `TryPopLaunchParameter`) + 16-byte items (`kind=0` promo gear, `kind=1` Crusty Sean tickets / ability chunks with one-time `claim_id` 0..1023) | V (Splatoon 2 v5.5.2 `sub_7b110`, `sub_7b758`, `sub_11582e8`, `sub_6de4c`, `sub_f050`) |
 | Auto-subscribe: `https://%s/api/%s/v1/titles/%016llx/topics%s%s` on `bcat-topics-%.cdn.nintendo.net` expects a signed msgpack **array of topic-id strings** | V, bcat string 0x30d844 (FUN_00213d60); gap report P1 |
 | **U**: the array limit. OpenPak caps it at 64 | U |
 | Who calls RequestAutoSubscription (40101) | U, gap report "Needs hardware" |

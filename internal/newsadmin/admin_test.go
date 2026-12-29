@@ -25,6 +25,7 @@ import (
 	"github.com/openpak/news/internal/bcatcontainer"
 	"github.com/openpak/news/internal/newsexperiment"
 	"github.com/openpak/news/internal/newsseed"
+	"github.com/openpak/news/internal/s2gift"
 )
 
 const testKey = "admin-test-key"
@@ -299,6 +300,9 @@ func TestImportAndCRUDValidation(t *testing.T) {
 		`{` + base + `, "published_at": "2026-09-23T12:00:00+02:00"}`,
 		`{` + base + `, "more": {"type": "browser", "url": "http://insecure"}}`,
 		`{` + base + `, "more": {"type": "game"}}`,
+		`{` + base + `, "more": {"type": "shop", "query": "dst_nsuid=1", "application_arg_b64": "QlpHTg=="}}`,
+		`{` + base + `, "more": {"type": "game", "application_ids": ["0100f8f0000a2000"], "application_arg_b64": "not-base64!"}}`,
+		`{` + base + `, "more": {"type": "game", "text": "bad\u000etext", "application_ids": ["0100f8f0000a2000"]}}`,
 		`{` + base + `, "subtitle": "x"}`,
 		`{` + strings.Replace(base, `"orbit"`, `"nope"`, 1) + `}`,
 	} {
@@ -634,6 +638,56 @@ func TestRestartServesPublishedBuild(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(e.data, "builds", "000099")); err == nil {
 		t.Fatal("leftover build directory not cleaned")
+	}
+	e.svc.WaitPushes()
+}
+
+func TestPublishGiftCrateArticle(t *testing.T) {
+	e := newEnv(t, true)
+	more, err := s2gift.More([]s2gift.Entry{
+		s2gift.FoodTicket(1, s2gift.TicketExp25, 3),
+		s2gift.AbilityChunks(2, s2gift.AbilityNames["swim_speed"], 10),
+	}, "Claim in Splatoon 2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := map[string]any{
+		"title":               "Splatoon 2 Ticket Drop",
+		"body":                "Launch Splatoon 2 from this post to claim Crusty Sean tickets and chunks.",
+		"language":            "en-GB",
+		"supported_languages": []string{"en-GB"},
+		"lifetime_days":       30,
+		"art":                 map[string]any{"motif": "splat"},
+		"more":                more,
+	}
+	var created articleView
+	e.must(201, "POST", "/admin/v1/channels/openpak_test/articles", payload, &created)
+	if created.More == nil || created.More.ApplicationArgB64 != more.ApplicationArgB64 || created.More.Text != "Claim in Splatoon 2" {
+		t.Fatalf("created more = %+v", created.More)
+	}
+	e.must(200, "POST", "/admin/v1/publish", nil, nil)
+	code, signed := e.console("/openpak/v1/topics/openpak_test/news/" + itoa(created.NewsID) + "/article")
+	if code != 200 {
+		t.Fatalf("gift article console status = %d", code)
+	}
+	// Verify the built plaintext article embeds the exact BZGN binary payload as msgpack bin.
+	rawArticle, err := os.ReadFile(filepath.Join(e.svc.buildDir(1), "seed", "openpak_test", itoa(created.NewsID), "article.msgpack"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantBZGN, _ := s2gift.Encode([]s2gift.Entry{
+		s2gift.FoodTicket(1, s2gift.TicketExp25, 3),
+		s2gift.AbilityChunks(2, s2gift.AbilityNames["swim_speed"], 10),
+	})
+	wantBin := append([]byte{0xc4, byte(len(wantBZGN))}, wantBZGN...)
+	if !bytes.Contains(rawArticle, wantBin) {
+		t.Fatalf("published article missing msgpack bin BZGN payload")
+	}
+	if !bytes.Contains(rawArticle, []byte("Claim in Splatoon 2")) {
+		t.Fatalf("published article missing more.text button label")
+	}
+	if len(signed) != bcatcontainer.HeaderSize+len(rawArticle) {
+		t.Fatalf("signed container size = %d, want %d", len(signed), bcatcontainer.HeaderSize+len(rawArticle))
 	}
 	e.svc.WaitPushes()
 }

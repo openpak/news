@@ -8,7 +8,8 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/news \
  && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/bcatserve ./cmd/bcatserve \
- && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/newscdn ./cmd/newscdn
+ && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/newscdn ./cmd/newscdn \
+ && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/s2gift ./cmd/s2gift
 
 RUN mkdir -p /out/data
 
@@ -24,6 +25,7 @@ WORKDIR /app
 COPY --from=build /out/app /app/app
 COPY --from=build /out/bcatserve /bcatserve
 COPY --from=build /out/newscdn /newscdn
+COPY --from=build /out/s2gift /s2gift
 COPY internal/newsadmin/openpak-bcat-public.pem /bcat-public.pem
 
 COPY --from=build --chown=65532:65532 /out/data /app/data/

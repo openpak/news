@@ -359,24 +359,35 @@ type Article struct {
 	EssentialPriorityAfter int64 // 0 = the record priority
 }
 
-// More is the article's link button. Type is "game", "shop" or "browser";
-// which of the other fields each type reads is inferred, not traced, so
-// the builder emits exactly the fields the author set.
+// More is the article's link button. Type is "game", "shop" or "browser".
+// Keys match qlaunch's more parser (22.5.0): text (optional custom button
+// label), application_ids (1..5 uint64 title IDs), application_arg (raw
+// binary launch parameter up to 16 KiB, msgpack bin, for "game" gift drops),
+// query (raw eShop query), and url (https browser page). Only set fields
+// are emitted.
 type More struct {
 	Type           string
+	Text           string   // optional button label
 	ApplicationIDs []uint64 // title ids, e.g. 0x0100abcd12340000
+	ApplicationArg []byte   // raw binary launch parameter (game), encoded as msgpack bin
 	Query          string   // raw eShop query (shop)
 	URL            string   // https page (browser)
 }
 
 func (m *More) encode() Map {
 	out := Map{{"type", m.Type}}
+	if m.Text != "" {
+		out = append(out, Field{"text", m.Text})
+	}
 	if len(m.ApplicationIDs) > 0 {
 		ids := make([]any, 0, len(m.ApplicationIDs))
 		for _, id := range m.ApplicationIDs {
 			ids = append(ids, int64(id))
 		}
 		out = append(out, Field{"application_ids", ids})
+	}
+	if len(m.ApplicationArg) > 0 {
+		out = append(out, Field{"application_arg", m.ApplicationArg})
 	}
 	if m.Query != "" {
 		out = append(out, Field{"query", m.Query})

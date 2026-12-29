@@ -159,7 +159,7 @@ retired channel can be edited (name, icon…) only after it is restored.
 | `art.motif` | Required on create. A scene motif from `GET /motifs`. Used when no image is uploaded |
 | `art.hue` | Integer, stored, currently unused |
 | `has_image` | Read-only. `true` when an uploaded image replaces the generated banner (card 358×201 and hero 800×364, center-cropped) |
-| `more` | Optional link button, `null` = none. `{"type": "game", "application_ids": [1..5 title ids]}`, `{"type": "shop", "query": "…"}` (or `application_ids`), `{"type": "browser", "url": "https://…"}` (at most 256 bytes). Only these three types |
+| `more` | Optional link button, `null` = none. `{"type": "game", "application_ids": [1..5 title ids], "application_arg_b64": "…", "text": "…"}`, `{"type": "shop", "query": "…", "text": "…"}` (or `application_ids`), `{"type": "browser", "url": "https://…", "text": "…"}` (at most 256 bytes). `text` is an optional custom button label (1..128 bytes, no CR/LF or U+000E/U+000F). `application_arg_b64` is valid only for `type: "game"` and holds standard base64 decoding to 1..16384 raw bytes (emitted as MessagePack `bin` for in-game gift drops such as Splatoon 2 `BZGN` crates). Only these three types |
 | `retired`, `retire_reason` | Read-only here; change with `PATCH` (below) |
 | `ever_published` | Read-only. `true` once any publish has shipped this news id to consoles |
 
