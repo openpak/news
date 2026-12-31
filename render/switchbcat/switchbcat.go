@@ -57,7 +57,7 @@ func (r Renderer) Render(ctx context.Context, q content.AudienceQuery) (render.P
 	if q.TitleID == "" {
 		return render.Payload{}, errors.New("switch-bcat renderer needs a title id")
 	}
-	ds, mod, err := r.svc.src.CurrentDataset(ctx, q.TitleID)
+	ds, mod, err := r.svc.resolveDataset(ctx, q.TitleID)
 	if err != nil {
 		return render.Payload{}, err
 	}
@@ -130,7 +130,7 @@ func (s *Service) handleEmuTitles(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) handleEmuManifest(w http.ResponseWriter, r *http.Request) {
 	titleID := strings.ToLower(r.PathValue("title"))
-	ds, mod, err := s.src.CurrentDataset(r.Context(), titleID)
+	ds, mod, err := s.resolveDataset(r.Context(), titleID)
 	if err != nil {
 		s.dataErr(w, err)
 		return
@@ -150,7 +150,7 @@ func (s *Service) handleEmuFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	ds, _, err := s.src.CurrentDataset(r.Context(), titleID)
+	ds, _, err := s.resolveDataset(r.Context(), titleID)
 	if err != nil {
 		s.dataErr(w, err)
 		return
@@ -159,6 +159,25 @@ func (s *Service) handleEmuFile(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------- helpers ----------
+
+// regionalTitleAliases maps regional editions that share one Switch BCAT
+// dataset onto the canonical dataset title ID (matching nx-bcat native delivery).
+var regionalTitleAliases = map[string]string{
+	"01003bc0000a0000": "0100f8f0000a2000", // Splatoon 2 (US) -> EU dataset
+	"01003c700009c000": "0100f8f0000a2000", // Splatoon 2 (JP) -> EU dataset
+}
+
+func (s *Service) resolveDataset(ctx context.Context, titleID string) (*content.Dataset, time.Time, error) {
+	titleID = strings.ToLower(strings.TrimSpace(titleID))
+	ds, mod, err := s.src.CurrentDataset(ctx, titleID)
+	if err == nil || !errors.Is(err, content.ErrNotFound) {
+		return ds, mod, err
+	}
+	if canonical, ok := regionalTitleAliases[titleID]; ok {
+		return s.src.CurrentDataset(ctx, canonical)
+	}
+	return nil, time.Time{}, err
+}
 
 func (s *Service) serveDatasetFile(w http.ResponseWriter, r *http.Request, ds *content.Dataset, path string) {
 	for _, f := range ds.Files {

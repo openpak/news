@@ -17,7 +17,7 @@ OpenPak's News Server.
 | --- | --- |
 | `news.v1.News` gRPC (operators only) | Authoring: articles, images, datasets |
 | `GET /v1/articles` | Read API for the website, apps and title servers |
-| `GET /api/emulator/v1/bcat/...` | Per-title Switch BCAT delivery manifests and dataset files for emulators |
+| `GET /api/emulator/v1/bcat/...` | Per-title Switch BCAT delivery manifests and dataset files for emulators and recomps (aliases Splatoon 2 US `01003bc0000a0000` and JP `01003c700009c000` onto the shared `0100f8f0000a2000` dataset) |
 | `GET /images/<key>` | Article images referenced by the read API |
 | Internal admin API (`newscdn -data`) | Website dashboard publishing, internal network only |
 

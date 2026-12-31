@@ -181,3 +181,33 @@ func TestRendererContract(t *testing.T) {
 		t.Fatal("renderer must reject title-less queries")
 	}
 }
+
+func TestRegionalTitleAlias(t *testing.T) {
+	const euS2 = "0100f8f0000a2000"
+	const usS2 = "01003bc0000a0000"
+	const jpS2 = "01003c700009c000"
+	src := &fakeSource{
+		mod:    time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
+		titles: []string{euS2},
+		ds: &content.Dataset{
+			ID: "s2", TitleID: euS2, ValidFrom: time.Now().UTC(), Sealed: true,
+			Files: []content.DatasetFile{{Path: "vsdata/VSSetting_0.byaml", Key: "vs0", Size: 4, SHA256: "deadbeef"}},
+		},
+		objs: map[string][]byte{"vs0": []byte("BYML")},
+	}
+	mux := newTestService(src)
+	for _, regional := range []string{usS2, jpS2} {
+		rec := get(t, mux, "/api/emulator/v1/bcat/titles/"+regional)
+		if rec.Code != 200 {
+			t.Fatalf("%s manifest: got %d (%s)", regional, rec.Code, rec.Body.String())
+		}
+		if !strings.Contains(rec.Body.String(), `"title_id":"`+regional+`"`) ||
+			!strings.Contains(rec.Body.String(), "/api/emulator/v1/bcat/titles/"+regional+"/files/vsdata/VSSetting_0.byaml") {
+			t.Fatalf("%s manifest body: %s", regional, rec.Body.String())
+		}
+		frec := get(t, mux, "/api/emulator/v1/bcat/titles/"+regional+"/files/vsdata/VSSetting_0.byaml")
+		if frec.Code != 200 || frec.Body.String() != "BYML" {
+			t.Fatalf("%s file: got %d %q", regional, frec.Code, frec.Body.String())
+		}
+	}
+}
